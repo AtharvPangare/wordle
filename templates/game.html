@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordle Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 550px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #34495e;
+        }
+
+        .attempts {
+            color: #e74c3c;
+        }
+
+        .status {
+            color: #27ae60;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-rows: repeat(6, 1fr);
+            gap: 6px;
+            /* Smaller gap */
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 320px;
+            /* Even more compact */
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            /* Smaller gap */
+            width: 100%;
+        }
+
+        .cell {
+            width: 60px;
+            height: 60px;
+            border: 3px solid #d1d8e0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            text-transform: uppercase;
+            background: white;
+            transition: all 0.3s ease;
+            color: #2c3e50;
+        }
+
+        .cell.filled {
+            border-color: #878a8c;
+            animation: pop 0.1s ease;
+        }
+
+        .cell.correct {
+            background: #6aaa64;
+            border-color: #6aaa64;
+            color: white;
+        }
+
+        .cell.present {
+            background: #c9b458;
+            border-color: #c9b458;
+            color: white;
+        }
+
+        .cell.absent {
+            background: #787c7e;
+            border-color: #787c7e;
+            color: white;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-5px);
+            }
+
+            75% {
+                transform: translateX(5px);
+            }
+        }
+
+        .shake {
+            animation: shake 0.5s ease;
+        }
+
+        .keyboard {
+            margin-bottom: 20px;
+        }
+
+        .keyboard-row {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .key {
+            padding: 15px 0;
+            border: none;
+            border-radius: 8px;
+            background: #d3d6da;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+            color: #2c3e50;
+            min-width: 45px;
+            height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .key:hover {
+            background: #b8bbbf;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .key:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .key.special {
+            background: #3498db;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            min-width: 85px;
+        }
+
+        .key.special:hover {
+            background: #2980b9;
+        }
+
+        .key.special:active {
+            background: #2471a3;
+        }
+
+        .key.enter {
+            background: #27ae60;
+        }
+
+        .key.enter:hover {
+            background: #219a52;
+        }
+
+        .key.enter:active {
+            background: #1e8449;
+        }
+
+        .key.backspace {
+            background: #e74c3c;
+        }
+
+        .key.backspace:hover {
+            background: #c0392b;
+        }
+
+        .key.backspace:active {
+            background: #a93226;
+        }
+
+        .key.correct {
+            background: #6aaa64;
+            color: white;
+        }
+
+        .key.present {
+            background: #c9b458;
+            color: white;
+        }
+
+        .key.absent {
+            background: #787c7e;
+            color: white;
+        }
+
+        @media (max-width: 480px) {
+            .key {
+                padding: 12px 0;
+                font-size: 14px;
+                min-width: 35px;
+                height: 50px;
+            }
+
+            .key.special {
+                min-width: 70px;
+                font-size: 12px;
+            }
+        }
+
+
+        .key.wide {
+            padding: 12px 20px;
+            font-size: 14px;
+        }
+
+        .key.correct {
+            background: #6aaa64;
+            color: white;
+        }
+
+        .key.present {
+            background: #c9b458;
+            color: white;
+        }
+
+        .key.absent {
+            background: #787c7e;
+            color: white;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #219a52;
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #e67e22;
+        }
+
+        .message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            display: block;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Responsive design */
+        @media (max-width: 480px) {
+            .game-container {
+                padding: 20px;
+            }
+
+            .cell {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+
+            .key {
+                padding: 10px 12px;
+                font-size: 14px;
+                min-width: 35px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="game-container">
+        <h1>WORDLE</h1>
+        <div class="subtitle">Guess the 5-letter word in 6 tries</div>
+
+        <div class="game-info">
+            <div class="attempts">Attempts: <span id="attemptsCount">0</span>/6</div>
+            <div class="status" id="gameStatus">Ready to play!</div>
+        </div>
+
+        <div class="grid" id="grid">
+            <!-- Grid will be generated by JavaScript -->
+        </div>
+
+        <div class="keyboard" id="keyboard">
+            <!-- Keyboard will be generated by JavaScript -->
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" onclick="newGame()">🔄 New Game</button>
+            <button class="btn btn-success" onclick="getHint()">💡 Hint</button>
+            <button class="btn btn-warning" onclick="showInstructions()">❓ How to Play</button>
+        </div>
+
+        <div class="message" id="message"></div>
+
+        <!-- Instructions Modal -->
+        <div class="hidden" id="instructionsModal">
+            <div style="background: white; padding: 20px; border-radius: 10px; margin-top: 20px; text-align: left;">
+                <h3>How to Play</h3>
+                <p>Guess the WORDLE in 6 tries.</p>
+                <ul style="margin: 15px 0; padding-left: 20px;">
+                    <li>Each guess must be a valid 5-letter word</li>
+                    <li>After each guess, the color of the tiles will change to show how close your guess was</li>
+                </ul>
+                <div style="margin: 15px 0;">
+                    <strong>Examples:</strong>
+                    <div style="display: flex; gap: 5px; margin: 10px 0;">
+                        <div class="cell correct">W</div>
+                        <div class="cell">E</div>
+                        <div class="cell">A</div>
+                        <div class="cell">R</div>
+                        <div class="cell">Y</div>
+                    </div>
+                    <p><strong>W</strong> is in the word and in the correct spot.</p>
+
+                    <div style="display: flex; gap: 5px; margin: 10px 0;">
+                        <div class="cell">P</div>
+                        <div class="cell present">I</div>
+                        <div class="cell">L</div>
+                        <div class="cell">L</div>
+                        <div class="cell">S</div>
+                    </div>
+                    <p><strong>I</strong> is in the word but in the wrong spot.</p>
+
+                    <div style="display: flex; gap: 5px; margin: 10px 0;">
+                        <div class="cell">V</div>
+                        <div class="cell">A</div>
+                        <div class="cell">G</div>
+                        <div class="cell absent">U</div>
+                        <div class="cell">E</div>
+                    </div>
+                    <p><strong>U</strong> is not in the word in any spot.</p>
+                </div>
+                <button class="btn btn-primary" onclick="hideInstructions()">Got it!</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        let currentGuess = '';
+        let currentRow = 0;
+        let gameOver = false;
+        let secretWord = '';
+
+        // Initialize game
+        function initGame() {
+            generateGrid();
+            generateKeyboard();
+            startNewGame();
+        }
+
+        // Generate the 6x5 grid
+        function generateGrid() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+
+            for (let row = 0; row < 6; row++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'row';
+
+                for (let col = 0; col < 5; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.id = `cell-${row}-${col}`;
+                    rowDiv.appendChild(cell);
+                }
+                grid.appendChild(rowDiv);
+            }
+        }
+
+        // Generate virtual keyboard
+        function generateKeyboard() {
+            const keyboard = document.getElementById('keyboard');
+            const keyboardLayout = [
+                ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+                ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+                ['Enter', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'Backspace']
+            ];
+
+            keyboard.innerHTML = '';
+
+            keyboardLayout.forEach(rowLetters => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'keyboard-row';
+
+                rowLetters.forEach(key => {
+                    const keyButton = document.createElement('button');
+                    keyButton.className = 'key';
+
+                    if (key === 'Enter') {
+                        keyButton.classList.add('special', 'enter');
+                        keyButton.textContent = 'ENTER';
+                    } else if (key === 'Backspace') {
+                        keyButton.classList.add('special', 'backspace');
+                        keyButton.textContent = '⌫';
+                    } else {
+                        keyButton.textContent = key;
+                    }
+
+                    keyButton.onclick = () => handleKeyPress(key);
+                    rowDiv.appendChild(keyButton);
+                });
+
+                keyboard.appendChild(rowDiv);
+            });
+        }
+
+        // Start a new game
+        async function startNewGame() {
+            try {
+                const response = await fetch('/new_game', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+
+                currentGuess = '';
+                currentRow = 0;
+                gameOver = false;
+                secretWord = data.secret_word;
+
+                updateGameInfo();
+                clearGrid();
+                resetKeyboard();
+                hideMessage();
+
+                console.log('New game started!'); // For debugging
+            } catch (error) {
+                showMessage('Error starting new game', 'error');
+            }
+        }
+
+        // Handle keyboard input
+        function handleKeyPress(key) {
+            if (gameOver) return;
+
+            if (key === 'Backspace') {
+                if (currentGuess.length > 0) {
+                    currentGuess = currentGuess.slice(0, -1);
+                    updateGridDisplay();
+                }
+            } else if (key === 'Enter') {
+                submitGuess();
+            } else if (currentGuess.length < 5 && key.length === 1) {
+                currentGuess += key.toUpperCase();
+                updateGridDisplay();
+            }
+        }
+
+        // Update grid display with current guess
+        function updateGridDisplay() {
+            for (let col = 0; col < 5; col++) {
+                const cell = document.getElementById(`cell-${currentRow}-${col}`);
+                if (col < currentGuess.length) {
+                    cell.textContent = currentGuess[col];
+                    cell.classList.add('filled');
+                } else {
+                    cell.textContent = '';
+                    cell.classList.remove('filled');
+                }
+            }
+        }
+
+        // Submit guess to backend
+        async function submitGuess() {
+            if (currentGuess.length !== 5) {
+                showMessage('Word must be 5 letters', 'error');
+                shakeRow();
+                return;
+            }
+
+            try {
+                const response = await fetch('/check_guess', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        guess: currentGuess,
+                        secret: secretWord
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!data.valid) {
+                    showMessage(data.message, 'error');
+                    shakeRow();
+                    return;
+                }
+
+                // Update grid with feedback
+                updateGridWithFeedback(data.feedback);
+                updateKeyboard(data.feedback);
+
+                if (data.won) {
+                    gameOver = true;
+                    showMessage(`Congratulations! You won in ${currentRow + 1} tries! 🎉`, 'success');
+                } else if (data.game_over) {
+                    gameOver = true;
+                    showMessage(`Game over! The word was: ${secretWord}`, 'error');
+                }
+
+                currentGuess = '';
+                currentRow++;
+                updateGameInfo();
+
+            } catch (error) {
+                showMessage('Error submitting guess', 'error');
+            }
+        }
+
+        // Update grid with color feedback
+        function updateGridWithFeedback(feedback) {
+            for (let col = 0; col < 5; col++) {
+                const cell = document.getElementById(`cell-${currentRow}-${col}`);
+                const feedbackCode = feedback[col];
+
+                // Add slight delay for animation effect
+                setTimeout(() => {
+                    if (feedbackCode === 'G') {
+                        cell.classList.add('correct');
+                    } else if (feedbackCode === 'Y') {
+                        cell.classList.add('present');
+                    } else {
+                        cell.classList.add('absent');
+                    }
+                }, col * 200);
+            }
+        }
+
+        // Update keyboard colors based on feedback
+        function updateKeyboard(feedback) {
+            for (let col = 0; col < 5; col++) {
+                const letter = currentGuess[col];
+                const feedbackCode = feedback[col];
+                const keyButtons = document.querySelectorAll(`.key:not(.wide)`);
+
+                keyButtons.forEach(button => {
+                    if (button.textContent === letter) {
+                        // Only upgrade key color (correct > present > absent)
+                        if (feedbackCode === 'G' && !button.classList.contains('correct')) {
+                            button.classList.remove('present', 'absent');
+                            button.classList.add('correct');
+                        } else if (feedbackCode === 'Y' && !button.classList.contains('correct') && !button.classList.contains('present')) {
+                            button.classList.remove('absent');
+                            button.classList.add('present');
+                        } else if (feedbackCode === 'X' && !button.classList.contains('correct') && !button.classList.contains('present')) {
+                            button.classList.add('absent');
+                        }
+                    }
+                });
+            }
+        }
+
+        // Shake animation for invalid words
+        function shakeRow() {
+            const row = document.querySelector(`.row:nth-child(${currentRow + 1})`);
+            row.classList.add('shake');
+            setTimeout(() => row.classList.remove('shake'), 500);
+        }
+
+        // Update game info display
+        function updateGameInfo() {
+            document.getElementById('attemptsCount').textContent = currentRow;
+            document.getElementById('gameStatus').textContent = gameOver ?
+                (currentGuess === secretWord ? 'You won! 🎉' : 'Game Over 💀') :
+                'Keep guessing!';
+        }
+
+        // Clear the grid
+        function clearGrid() {
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.className = 'cell';
+            });
+        }
+
+        // Reset keyboard colors
+        function resetKeyboard() {
+            const keys = document.querySelectorAll('.key');
+            keys.forEach(key => {
+                key.classList.remove('correct', 'present', 'absent');
+
+                if (key.textContent === 'ENTER') {
+                    key.className = 'key special enter';
+                } else if (key.textContent === '⌫') {
+                    key.className = 'key special backspace';
+                } else {
+                    key.className = 'key';
+                }
+            });
+        }
+
+        // Show message
+        function showMessage(text, type) {
+            const message = document.getElementById('message');
+            message.textContent = text;
+            message.className = `message ${type}`;
+        }
+
+        // Hide message
+        function hideMessage() {
+            document.getElementById('message').className = 'message';
+        }
+
+        // Get a hint
+        function getHint() {
+            showMessage('Try words with common vowels: A, E, I, O, U', 'info');
+        }
+
+        // Show instructions
+        function showInstructions() {
+            document.getElementById('instructionsModal').classList.remove('hidden');
+        }
+
+        // Hide instructions
+        function hideInstructions() {
+            document.getElementById('instructionsModal').classList.add('hidden');
+        }
+
+        // New game function for the button
+        function newGame() {
+            startNewGame();
+        }
+
+        // Keyboard event listener
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                handleKeyPress('Enter');
+            } else if (event.key === 'Backspace') {
+                handleKeyPress('Backspace');
+            } else if (event.key.length === 1 && event.key.match(/[a-z]/i)) {
+                handleKeyPress(event.key.toUpperCase());
+            }
+        });
+
+        // Initialize game when page loads
+        window.onload = initGame;
+    </script>
+</body>
+
+</html>
